@@ -1,5 +1,3 @@
-local Players = game:GetService("Players")
-
 local Network = require(script.Network)
 local SyncEngine = require(script.SyncEngine)
 
@@ -14,123 +12,295 @@ local widgetInfo = DockWidgetPluginGuiInfo.new(
 	Enum.InitialDockState.Right,
 	false,
 	false,
-	280,
-	360,
-	240,
-	280
+	300,
+	460,
+	260,
+	360
 )
 
 local widget = plugin:CreateDockWidgetPluginGui("RbxTeamCreateRu_Widget", widgetInfo)
 widget.Title = "RbxTeamCreateRu"
 
-local function createInput(parent, placeholder, defaultText, order)
+local THEME = {
+	bg = Color3.fromRGB(28, 28, 34),
+	card = Color3.fromRGB(38, 38, 46),
+	input = Color3.fromRGB(48, 48, 58),
+	border = Color3.fromRGB(68, 68, 82),
+	text = Color3.fromRGB(240, 240, 245),
+	muted = Color3.fromRGB(160, 165, 180),
+	accent = Color3.fromRGB(0, 132, 255),
+	danger = Color3.fromRGB(210, 60, 70),
+	success = Color3.fromRGB(80, 220, 120),
+	warn = Color3.fromRGB(255, 190, 60),
+}
+
+local root = Instance.new("Frame")
+root.Size = UDim2.fromScale(1, 1)
+root.BackgroundColor3 = THEME.bg
+root.BorderSizePixel = 0
+root.Parent = widget
+
+local rootPadding = Instance.new("UIPadding")
+rootPadding.PaddingTop = UDim.new(0, 12)
+rootPadding.PaddingBottom = UDim.new(0, 12)
+rootPadding.PaddingLeft = UDim.new(0, 12)
+rootPadding.PaddingRight = UDim.new(0, 12)
+rootPadding.Parent = root
+
+local rootLayout = Instance.new("UIListLayout")
+rootLayout.Padding = UDim.new(0, 10)
+rootLayout.SortOrder = Enum.SortOrder.LayoutOrder
+rootLayout.Parent = root
+
+-- Header
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 38)
+header.LayoutOrder = 1
+header.BackgroundColor3 = THEME.card
+header.BorderSizePixel = 0
+header.Parent = root
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 8)
+headerCorner.Parent = header
+
+local headerStroke = Instance.new("UIStroke")
+headerStroke.Color = THEME.border
+headerStroke.Thickness = 1
+headerStroke.Parent = header
+
+local statusDot = Instance.new("Frame")
+statusDot.Size = UDim2.fromOffset(10, 10)
+statusDot.Position = UDim2.new(0, 12, 0.5, -5)
+statusDot.BackgroundColor3 = THEME.danger
+statusDot.BorderSizePixel = 0
+statusDot.Parent = header
+
+local dotCorner = Instance.new("UICorner")
+dotCorner.CornerRadius = UDim.new(1, 0)
+dotCorner.Parent = statusDot
+
+local headerTitle = Instance.new("TextLabel")
+headerTitle.Size = UDim2.new(1, -34, 1, 0)
+headerTitle.Position = UDim2.new(0, 30, 0, 0)
+headerTitle.BackgroundTransparency = 1
+headerTitle.Text = "Отключено"
+headerTitle.TextColor3 = THEME.text
+headerTitle.Font = Enum.Font.GothamMedium
+headerTitle.TextSize = 13
+headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+headerTitle.Parent = header
+
+local function createField(labelText, placeholder, defaultText, order)
+	local wrapper = Instance.new("Frame")
+	wrapper.Size = UDim2.new(1, 0, 0, 48)
+	wrapper.LayoutOrder = order
+	wrapper.BackgroundTransparency = 1
+	wrapper.Parent = root
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 0, 16)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = labelText
+	lbl.TextColor3 = THEME.muted
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = wrapper
+
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, -16, 0, 28)
-	box.LayoutOrder = order
-	box.BackgroundColor3 = Color3.fromRGB(45, 45, 48)
-	box.TextColor3 = Color3.fromRGB(240, 240, 240)
-	box.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+	box.Size = UDim2.new(1, 0, 0, 28)
+	box.Position = UDim2.new(0, 0, 0, 18)
+	box.BackgroundColor3 = THEME.input
+	box.TextColor3 = THEME.text
+	box.PlaceholderColor3 = THEME.muted
 	box.PlaceholderText = placeholder
 	box.Text = defaultText or ""
 	box.ClearTextOnFocus = false
-	box.Font = Enum.Font.SourceSans
-	box.TextSize = 14
-	box.Parent = parent
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 13
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.Parent = wrapper
+
+	local boxPad = Instance.new("UIPadding")
+	boxPad.PaddingLeft = UDim.new(0, 8)
+	boxPad.PaddingRight = UDim.new(0, 8)
+	boxPad.Parent = box
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
+	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = box
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = THEME.border
+	stroke.Thickness = 1
+	stroke.Parent = box
+
 	return box
 end
 
-local container = Instance.new("Frame")
-container.Size = UDim2.fromScale(1, 1)
-container.BackgroundColor3 = Color3.fromRGB(30, 30, 32)
-container.Parent = widget
+local urlInput = createField("Адрес сервера (WebSocket)", "ws://127.0.0.1:8080", "ws://127.0.0.1:8080", 2)
+local roomInput = createField("ID комнаты", "my-place", "my-place", 3)
+local passInput = createField("Пароль (необязательно)", "••••••", "", 4)
+local nameInput = createField("Ваш ник", "Dev", "Dev", 5)
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 8)
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = container
+local function createButton(text, color, order)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 34)
+	btn.LayoutOrder = order
+	btn.BackgroundColor3 = color
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Text = text
+	btn.AutoButtonColor = true
+	btn.Parent = root
 
-local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 10)
-padding.Parent = container
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+	return btn
+end
 
-local urlInput = createInput(container, "ws://127.0.0.1:8080", "ws://127.0.0.1:8080", 1)
-local roomInput = createInput(container, "ID комнаты", "my-place", 2)
-local passInput = createInput(container, "Пароль (необязательно)", "", 3)
-local nameInput = createInput(container, "Ваш ник", "Dev", 4)
+local connectBtn = createButton("Подключиться", THEME.accent, 6)
+local syncBtn = createButton("Скачать сцену", THEME.card, 7)
 
-local connectBtn = Instance.new("TextButton")
-connectBtn.Size = UDim2.new(1, -16, 0, 32)
-connectBtn.LayoutOrder = 5
-connectBtn.BackgroundColor3 = Color3.fromRGB(0, 122, 204)
-connectBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-connectBtn.Font = Enum.Font.SourceSansBold
-connectBtn.TextSize = 15
-connectBtn.Text = "Подключиться"
-connectBtn.Parent = container
+-- Progress bar
+local progressBg = Instance.new("Frame")
+progressBg.Size = UDim2.new(1, 0, 0, 6)
+progressBg.LayoutOrder = 8
+progressBg.BackgroundColor3 = THEME.input
+progressBg.BorderSizePixel = 0
+progressBg.Visible = false
+progressBg.Parent = root
 
-local btnCorner = Instance.new("UICorner")
-btnCorner.CornerRadius = UDim.new(0, 4)
-btnCorner.Parent = connectBtn
+local progressBgCorner = Instance.new("UICorner")
+progressBgCorner.CornerRadius = UDim.new(1, 0)
+progressBgCorner.Parent = progressBg
 
-local syncBtn = Instance.new("TextButton")
-syncBtn.Size = UDim2.new(1, -16, 0, 28)
-syncBtn.LayoutOrder = 6
-syncBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 68)
-syncBtn.TextColor3 = Color3.fromRGB(240, 240, 240)
-syncBtn.Font = Enum.Font.SourceSans
-syncBtn.TextSize = 14
-syncBtn.Text = "Скачать сцену"
-syncBtn.Parent = container
+local progressFill = Instance.new("Frame")
+progressFill.Size = UDim2.fromScale(0, 1)
+progressFill.BackgroundColor3 = THEME.success
+progressFill.BorderSizePixel = 0
+progressFill.Parent = progressBg
 
-local syncCorner = Instance.new("UICorner")
-syncCorner.CornerRadius = UDim.new(0, 4)
-syncCorner.Parent = syncBtn
+local progressFillCorner = Instance.new("UICorner")
+progressFillCorner.CornerRadius = UDim.new(1, 0)
+progressFillCorner.Parent = progressFill
 
-local statusLabel = Instance.new("TextLabel")
-statusLabel.Size = UDim2.new(1, -16, 0, 24)
-statusLabel.LayoutOrder = 7
-statusLabel.BackgroundTransparency = 1
-statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
-statusLabel.Font = Enum.Font.SourceSans
-statusLabel.TextSize = 14
-statusLabel.Text = "Статус: Отключено"
-statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-statusLabel.Parent = container
-
-local usersLabel = Instance.new("TextLabel")
-usersLabel.Size = UDim2.new(1, -16, 0, 110)
-usersLabel.LayoutOrder = 8
-usersLabel.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
-usersLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
-usersLabel.Font = Enum.Font.SourceSans
-usersLabel.TextSize = 14
-usersLabel.Text = "Участники:\n(нет)"
-usersLabel.TextYAlignment = Enum.TextYAlignment.Top
-usersLabel.TextXAlignment = Enum.TextXAlignment.Left
-usersLabel.Parent = container
+-- Users list
+local usersCard = Instance.new("Frame")
+usersCard.Size = UDim2.new(1, 0, 0, 110)
+usersCard.LayoutOrder = 9
+usersCard.BackgroundColor3 = THEME.card
+usersCard.BorderSizePixel = 0
+usersCard.Parent = root
 
 local usersCorner = Instance.new("UICorner")
-usersCorner.CornerRadius = UDim.new(0, 4)
-usersCorner.Parent = usersLabel
+usersCorner.CornerRadius = UDim.new(0, 8)
+usersCorner.Parent = usersCard
+
+local usersStroke = Instance.new("UIStroke")
+usersStroke.Color = THEME.border
+usersStroke.Thickness = 1
+usersStroke.Parent = usersCard
+
+local usersTitle = Instance.new("TextLabel")
+usersTitle.Size = UDim2.new(1, -16, 0, 24)
+usersTitle.Position = UDim2.new(0, 10, 0, 4)
+usersTitle.BackgroundTransparency = 1
+usersTitle.Text = "Участники (0)"
+usersTitle.TextColor3 = THEME.muted
+usersTitle.Font = Enum.Font.GothamMedium
+usersTitle.TextSize = 12
+usersTitle.TextXAlignment = Enum.TextXAlignment.Left
+usersTitle.Parent = usersCard
+
+local usersScroll = Instance.new("ScrollingFrame")
+usersScroll.Size = UDim2.new(1, -12, 1, -30)
+usersScroll.Position = UDim2.new(0, 6, 0, 26)
+usersScroll.BackgroundTransparency = 1
+usersScroll.BorderSizePixel = 0
+usersScroll.ScrollBarThickness = 4
+usersScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+usersScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+usersScroll.Parent = usersCard
+
+local usersLayout = Instance.new("UIListLayout")
+usersLayout.Padding = UDim.new(0, 4)
+usersLayout.Parent = usersScroll
 
 local network = Network.new()
 local syncEngine = SyncEngine.new(network)
 
+local function setStatus(text, dotColor)
+	headerTitle.Text = text
+	if dotColor then
+		statusDot.BackgroundColor3 = dotColor
+	end
+end
+
+local function updateUsersList(users)
+	syncEngine:setUserColors(users)
+	for _, child in ipairs(usersScroll:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	local list = users or {}
+	usersTitle.Text = string.format("Участники (%d)", #list)
+
+	for _, u in ipairs(list) do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 22)
+		row.BackgroundTransparency = 1
+		row.Parent = usersScroll
+
+		local dot = Instance.new("Frame")
+		dot.Size = UDim2.fromOffset(8, 8)
+		dot.Position = UDim2.new(0, 6, 0.5, -4)
+		dot.BorderSizePixel = 0
+		local ok, col = pcall(function()
+			return Color3.fromHex(u.color)
+		end)
+		dot.BackgroundColor3 = ok and col or THEME.accent
+		dot.Parent = row
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(1, 0)
+		c.Parent = dot
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Size = UDim2.new(1, -22, 1, 0)
+		nameLbl.Position = UDim2.new(0, 20, 0, 0)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Text = tostring(u.name)
+		nameLbl.TextColor3 = THEME.text
+		nameLbl.Font = Enum.Font.Gotham
+		nameLbl.TextSize = 12
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.Parent = row
+	end
+end
+
 syncEngine.onDownloadProgress = function(done, total)
+	progressBg.Visible = true
 	if total <= 0 then
-		statusLabel.Text = "Статус: Загрузка..."
+		setStatus("Загрузка сцены...", THEME.warn)
+		progressFill.Size = UDim2.fromScale(0, 1)
 		return
 	end
-	local pct = math.floor((done / total) * 100)
+	local ratio = math.clamp(done / total, 0, 1)
+	progressFill.Size = UDim2.fromScale(ratio, 1)
+	local pct = math.floor(ratio * 100)
 	if done >= total then
-		statusLabel.Text = "Статус: Сцена загружена (100%)"
+		setStatus("Сцена загружена (100%)", THEME.success)
+		task.delay(1.5, function()
+			progressBg.Visible = false
+		end)
 	else
-		statusLabel.Text = string.format("Статус: Загрузка %d%% (%d/%d)", pct, done, total)
+		setStatus(string.format("Загрузка %d%% (%d/%d)", pct, done, total), THEME.warn)
 	end
 end
 
@@ -138,43 +308,37 @@ syncBtn.MouseButton1Click:Connect(function()
 	if network.connected then
 		syncEngine:requestSnapshot()
 	else
-		statusLabel.Text = "Статус: Сначала подключитесь"
+		setStatus("Сначала подключитесь", THEME.danger)
 	end
 end)
 
-local function updateUsersList(users)
-	syncEngine:setUserColors(users)
-	if not users or #users == 0 then
-		usersLabel.Text = "Участники:\n(нет)"
-		return
-	end
-	local lines = { "Участники (" .. #users .. "):" }
-	for _, u in ipairs(users) do
-		table.insert(lines, " • " .. tostring(u.name))
-	end
-	usersLabel.Text = table.concat(lines, "\n")
-end
-
 network.onStatus = function(text)
-	statusLabel.Text = "Статус: " .. text
 	if text == "Отключено" then
+		setStatus("Отключено", THEME.danger)
 		connectBtn.Text = "Подключиться"
-		connectBtn.BackgroundColor3 = Color3.fromRGB(0, 122, 204)
+		connectBtn.BackgroundColor3 = THEME.accent
 		syncEngine:stop()
 		updateUsersList({})
+	elseif text == "Подключение..." then
+		setStatus("Подключение...", THEME.warn)
+	elseif text == "Подключено" then
+		setStatus("Подключено", THEME.success)
+	else
+		setStatus(text, THEME.danger)
 	end
 end
 
 network.onMessage = function(msg)
 	if msg.type == "joined" then
+		setStatus("В комнате: " .. tostring(msg.roomId), THEME.success)
 		connectBtn.Text = "Отключиться"
-		connectBtn.BackgroundColor3 = Color3.fromRGB(190, 50, 50)
+		connectBtn.BackgroundColor3 = THEME.danger
 		updateUsersList(msg.users)
 		syncEngine:start()
 	elseif msg.type == "presence" then
 		updateUsersList(msg.users)
 	elseif msg.type == "error" then
-		statusLabel.Text = "Ошибка: " .. tostring(msg.message)
+		setStatus("Ошибка: " .. tostring(msg.message), THEME.danger)
 	else
 		syncEngine:handleRemoteMessage(msg)
 	end
