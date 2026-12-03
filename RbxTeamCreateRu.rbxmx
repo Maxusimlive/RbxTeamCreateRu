@@ -1,0 +1,1159 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Folder" referent="RBX0">
+    <Properties>
+      <string name="Name">RbxTeamCreateRu</string>
+    </Properties>
+    <Item class="Script" referent="RBX1">
+      <Properties>
+        <string name="Name">init</string>
+        <token name="RunContext">3</token>
+        <ProtectedString name="Source"><![CDATA[local Network = require(script.Network)
+local SyncEngine = require(script.SyncEngine)
+
+local toolbar = plugin:CreateToolbar("RbxTeamCreateRu")
+local toggleButton = toolbar:CreateButton(
+	"RbxTeamCreateRu_Toggle",
+	"Открыть панель совместной разработки",
+	"rbxassetid://4458901886"
+)
+
+local widgetInfo = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Right,
+	false,
+	false,
+	300,
+	460,
+	260,
+	360
+)
+
+local widget = plugin:CreateDockWidgetPluginGui("RbxTeamCreateRu_Widget", widgetInfo)
+widget.Title = "RbxTeamCreateRu"
+
+local THEME = {
+	bg = Color3.fromRGB(28, 28, 34),
+	card = Color3.fromRGB(38, 38, 46),
+	input = Color3.fromRGB(48, 48, 58),
+	border = Color3.fromRGB(68, 68, 82),
+	text = Color3.fromRGB(240, 240, 245),
+	muted = Color3.fromRGB(160, 165, 180),
+	accent = Color3.fromRGB(0, 132, 255),
+	danger = Color3.fromRGB(210, 60, 70),
+	success = Color3.fromRGB(80, 220, 120),
+	warn = Color3.fromRGB(255, 190, 60),
+}
+
+local root = Instance.new("Frame")
+root.Size = UDim2.fromScale(1, 1)
+root.BackgroundColor3 = THEME.bg
+root.BorderSizePixel = 0
+root.Parent = widget
+
+local rootPadding = Instance.new("UIPadding")
+rootPadding.PaddingTop = UDim.new(0, 12)
+rootPadding.PaddingBottom = UDim.new(0, 12)
+rootPadding.PaddingLeft = UDim.new(0, 12)
+rootPadding.PaddingRight = UDim.new(0, 12)
+rootPadding.Parent = root
+
+local rootLayout = Instance.new("UIListLayout")
+rootLayout.Padding = UDim.new(0, 10)
+rootLayout.SortOrder = Enum.SortOrder.LayoutOrder
+rootLayout.Parent = root
+
+-- Header
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 38)
+header.LayoutOrder = 1
+header.BackgroundColor3 = THEME.card
+header.BorderSizePixel = 0
+header.Parent = root
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 8)
+headerCorner.Parent = header
+
+local headerStroke = Instance.new("UIStroke")
+headerStroke.Color = THEME.border
+headerStroke.Thickness = 1
+headerStroke.Parent = header
+
+local statusDot = Instance.new("Frame")
+statusDot.Size = UDim2.fromOffset(10, 10)
+statusDot.Position = UDim2.new(0, 12, 0.5, -5)
+statusDot.BackgroundColor3 = THEME.danger
+statusDot.BorderSizePixel = 0
+statusDot.Parent = header
+
+local dotCorner = Instance.new("UICorner")
+dotCorner.CornerRadius = UDim.new(1, 0)
+dotCorner.Parent = statusDot
+
+local headerTitle = Instance.new("TextLabel")
+headerTitle.Size = UDim2.new(1, -34, 1, 0)
+headerTitle.Position = UDim2.new(0, 30, 0, 0)
+headerTitle.BackgroundTransparency = 1
+headerTitle.Text = "Отключено"
+headerTitle.TextColor3 = THEME.text
+headerTitle.Font = Enum.Font.GothamMedium
+headerTitle.TextSize = 13
+headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+headerTitle.Parent = header
+
+local function createField(labelText, placeholder, defaultText, order)
+	local wrapper = Instance.new("Frame")
+	wrapper.Size = UDim2.new(1, 0, 0, 48)
+	wrapper.LayoutOrder = order
+	wrapper.BackgroundTransparency = 1
+	wrapper.Parent = root
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 0, 16)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = labelText
+	lbl.TextColor3 = THEME.muted
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = wrapper
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1, 0, 0, 28)
+	box.Position = UDim2.new(0, 0, 0, 18)
+	box.BackgroundColor3 = THEME.input
+	box.TextColor3 = THEME.text
+	box.PlaceholderColor3 = THEME.muted
+	box.PlaceholderText = placeholder
+	box.Text = defaultText or ""
+	box.ClearTextOnFocus = false
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 13
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.Parent = wrapper
+
+	local boxPad = Instance.new("UIPadding")
+	boxPad.PaddingLeft = UDim.new(0, 8)
+	boxPad.PaddingRight = UDim.new(0, 8)
+	boxPad.Parent = box
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = box
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = THEME.border
+	stroke.Thickness = 1
+	stroke.Parent = box
+
+	return box
+end
+
+local urlInput = createField("Адрес сервера (WebSocket)", "ws://127.0.0.1:8080", "ws://127.0.0.1:8080", 2)
+local roomInput = createField("ID комнаты", "my-place", "my-place", 3)
+local passInput = createField("Пароль (необязательно)", "••••••", "", 4)
+local nameInput = createField("Ваш ник", "Dev", "Dev", 5)
+
+local function createButton(text, color, order)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 34)
+	btn.LayoutOrder = order
+	btn.BackgroundColor3 = color
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Text = text
+	btn.AutoButtonColor = true
+	btn.Parent = root
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+	return btn
+end
+
+local connectBtn = createButton("Подключиться", THEME.accent, 6)
+local syncBtn = createButton("Скачать сцену", THEME.card, 7)
+
+-- Progress bar
+local progressBg = Instance.new("Frame")
+progressBg.Size = UDim2.new(1, 0, 0, 6)
+progressBg.LayoutOrder = 8
+progressBg.BackgroundColor3 = THEME.input
+progressBg.BorderSizePixel = 0
+progressBg.Visible = false
+progressBg.Parent = root
+
+local progressBgCorner = Instance.new("UICorner")
+progressBgCorner.CornerRadius = UDim.new(1, 0)
+progressBgCorner.Parent = progressBg
+
+local progressFill = Instance.new("Frame")
+progressFill.Size = UDim2.fromScale(0, 1)
+progressFill.BackgroundColor3 = THEME.success
+progressFill.BorderSizePixel = 0
+progressFill.Parent = progressBg
+
+local progressFillCorner = Instance.new("UICorner")
+progressFillCorner.CornerRadius = UDim.new(1, 0)
+progressFillCorner.Parent = progressFill
+
+-- Users list
+local usersCard = Instance.new("Frame")
+usersCard.Size = UDim2.new(1, 0, 0, 110)
+usersCard.LayoutOrder = 9
+usersCard.BackgroundColor3 = THEME.card
+usersCard.BorderSizePixel = 0
+usersCard.Parent = root
+
+local usersCorner = Instance.new("UICorner")
+usersCorner.CornerRadius = UDim.new(0, 8)
+usersCorner.Parent = usersCard
+
+local usersStroke = Instance.new("UIStroke")
+usersStroke.Color = THEME.border
+usersStroke.Thickness = 1
+usersStroke.Parent = usersCard
+
+local usersTitle = Instance.new("TextLabel")
+usersTitle.Size = UDim2.new(1, -16, 0, 24)
+usersTitle.Position = UDim2.new(0, 10, 0, 4)
+usersTitle.BackgroundTransparency = 1
+usersTitle.Text = "Участники (0)"
+usersTitle.TextColor3 = THEME.muted
+usersTitle.Font = Enum.Font.GothamMedium
+usersTitle.TextSize = 12
+usersTitle.TextXAlignment = Enum.TextXAlignment.Left
+usersTitle.Parent = usersCard
+
+local usersScroll = Instance.new("ScrollingFrame")
+usersScroll.Size = UDim2.new(1, -12, 1, -30)
+usersScroll.Position = UDim2.new(0, 6, 0, 26)
+usersScroll.BackgroundTransparency = 1
+usersScroll.BorderSizePixel = 0
+usersScroll.ScrollBarThickness = 4
+usersScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+usersScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+usersScroll.Parent = usersCard
+
+local usersLayout = Instance.new("UIListLayout")
+usersLayout.Padding = UDim.new(0, 4)
+usersLayout.Parent = usersScroll
+
+local network = Network.new()
+local syncEngine = SyncEngine.new(network)
+
+local function setStatus(text, dotColor)
+	headerTitle.Text = text
+	if dotColor then
+		statusDot.BackgroundColor3 = dotColor
+	end
+end
+
+local function updateUsersList(users)
+	syncEngine:setUserColors(users)
+	for _, child in ipairs(usersScroll:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	local list = users or {}
+	usersTitle.Text = string.format("Участники (%d)", #list)
+
+	for _, u in ipairs(list) do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 22)
+		row.BackgroundTransparency = 1
+		row.Parent = usersScroll
+
+		local dot = Instance.new("Frame")
+		dot.Size = UDim2.fromOffset(8, 8)
+		dot.Position = UDim2.new(0, 6, 0.5, -4)
+		dot.BorderSizePixel = 0
+		local ok, col = pcall(function()
+			return Color3.fromHex(u.color)
+		end)
+		dot.BackgroundColor3 = ok and col or THEME.accent
+		dot.Parent = row
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(1, 0)
+		c.Parent = dot
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Size = UDim2.new(1, -22, 1, 0)
+		nameLbl.Position = UDim2.new(0, 20, 0, 0)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Text = tostring(u.name)
+		nameLbl.TextColor3 = THEME.text
+		nameLbl.Font = Enum.Font.Gotham
+		nameLbl.TextSize = 12
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.Parent = row
+	end
+end
+
+syncEngine.onDownloadProgress = function(done, total)
+	progressBg.Visible = true
+	if total <= 0 then
+		setStatus("Загрузка сцены...", THEME.warn)
+		progressFill.Size = UDim2.fromScale(0, 1)
+		return
+	end
+	local ratio = math.clamp(done / total, 0, 1)
+	progressFill.Size = UDim2.fromScale(ratio, 1)
+	local pct = math.floor(ratio * 100)
+	if done >= total then
+		setStatus("Сцена загружена (100%)", THEME.success)
+		task.delay(1.5, function()
+			progressBg.Visible = false
+		end)
+	else
+		setStatus(string.format("Загрузка %d%% (%d/%d)", pct, done, total), THEME.warn)
+	end
+end
+
+syncBtn.MouseButton1Click:Connect(function()
+	if network.connected then
+		syncEngine:requestSnapshot()
+	else
+		setStatus("Сначала подключитесь", THEME.danger)
+	end
+end)
+
+network.onStatus = function(text)
+	if text == "Отключено" then
+		setStatus("Отключено", THEME.danger)
+		connectBtn.Text = "Подключиться"
+		connectBtn.BackgroundColor3 = THEME.accent
+		syncEngine:stop()
+		updateUsersList({})
+	elseif text == "Подключение..." then
+		setStatus("Подключение...", THEME.warn)
+	elseif text == "Подключено" then
+		setStatus("Подключено", THEME.success)
+	else
+		setStatus(text, THEME.danger)
+	end
+end
+
+network.onMessage = function(msg)
+	if msg.type == "joined" then
+		setStatus("В комнате: " .. tostring(msg.roomId), THEME.success)
+		connectBtn.Text = "Отключиться"
+		connectBtn.BackgroundColor3 = THEME.danger
+		updateUsersList(msg.users)
+		syncEngine:start()
+	elseif msg.type == "presence" then
+		updateUsersList(msg.users)
+	elseif msg.type == "error" then
+		setStatus("Ошибка: " .. tostring(msg.message), THEME.danger)
+	else
+		syncEngine:handleRemoteMessage(msg)
+	end
+end
+
+connectBtn.MouseButton1Click:Connect(function()
+	if network.connected then
+		network:disconnect()
+		syncEngine:stop()
+		return
+	end
+
+	network:connect(urlInput.Text, {
+		type = "join",
+		roomId = roomInput.Text,
+		password = passInput.Text,
+		name = nameInput.Text,
+	})
+end)
+
+toggleButton.Click:Connect(function()
+	widget.Enabled = not widget.Enabled
+end)
+
+plugin.Unloading:Connect(function()
+	syncEngine:stop()
+	network:disconnect()
+end)
+]]></ProtectedString>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX2">
+        <Properties>
+          <string name="Name">Network</string>
+          <ProtectedString name="Source"><![CDATA[local HttpService = game:GetService("HttpService")
+
+local Network = {}
+Network.__index = Network
+
+function Network.new()
+	local self = setmetatable({}, Network)
+	self.client = nil
+	self.connected = false
+	self.onMessage = nil
+	self.onStatus = nil
+	return self
+end
+
+function Network:setStatus(text)
+	if self.onStatus then
+		self.onStatus(text)
+	end
+end
+
+function Network:connect(url, joinPayload)
+	self:disconnect()
+	self:setStatus("Подключение...")
+
+	local ok, client = pcall(function()
+		return HttpService:CreateWebStreamClient(Enum.WebStreamClientType.WebSocket, {
+			Url = url,
+		})
+	end)
+
+	if not ok or not client then
+		self:setStatus("Ошибка: " .. tostring(client))
+		return false
+	end
+
+	self.client = client
+
+	client.Opened:Connect(function()
+		self.connected = true
+		self:setStatus("Подключено")
+		if joinPayload then
+			self:send(joinPayload)
+		end
+	end)
+
+	client.MessageReceived:Connect(function(rawMessage)
+		local decodeOk, data = pcall(function()
+			return HttpService:JSONDecode(rawMessage)
+		end)
+		if decodeOk and self.onMessage then
+			self.onMessage(data)
+		end
+	end)
+
+	client.Closed:Connect(function()
+		self.connected = false
+		self:setStatus("Отключено")
+	end)
+
+	client.Error:Connect(function(statusCode, errMsg)
+		self.connected = false
+		self:setStatus(string.format("Ошибка (%s): %s", tostring(statusCode), tostring(errMsg)))
+	end)
+
+	return true
+end
+
+function Network:send(payload)
+	if not self.client or not self.connected then
+		return false
+	end
+	local ok, encoded = pcall(function()
+		return HttpService:JSONEncode(payload)
+	end)
+	if not ok then
+		return false
+	end
+	local sendOk = pcall(function()
+		self.client:Send(encoded)
+	end)
+	return sendOk
+end
+
+function Network:disconnect()
+	if self.client then
+		pcall(function()
+			self.client:Close()
+		end)
+		self.client = nil
+	end
+	self.connected = false
+end
+
+return Network
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX3">
+        <Properties>
+          <string name="Name">Serializer</string>
+          <ProtectedString name="Source"><![CDATA[local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+
+local Serializer = {}
+
+Serializer.SYNC_ATTR = "RbxTC_Id"
+
+local SYNC_SERVICES = {
+	Workspace = true,
+	ReplicatedStorage = true,
+	ServerScriptService = true,
+	ServerStorage = true,
+	StarterGui = true,
+	StarterPack = true,
+	StarterPlayer = true,
+	Lighting = true,
+}
+
+local CLASS_PROPERTIES = {
+	BasePart = { "Name", "CFrame", "Size", "Color", "Material", "Transparency", "Anchored", "CanCollide", "CastShadow" },
+	Part = { "Shape" },
+	MeshPart = {},
+	Model = { "Name" },
+	Folder = { "Name" },
+	Script = { "Name", "Source", "Enabled" },
+	LocalScript = { "Name", "Source", "Enabled" },
+	ModuleScript = { "Name", "Source" },
+	RemoteEvent = { "Name" },
+	RemoteFunction = { "Name" },
+	StringValue = { "Name", "Value" },
+	NumberValue = { "Name", "Value" },
+	IntValue = { "Name", "Value" },
+	BoolValue = { "Name", "Value" },
+	GuiObject = { "Name", "Position", "Size", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible" },
+	TextLabel = { "Text", "TextColor3", "TextScaled" },
+	TextButton = { "Text", "TextColor3", "TextScaled" },
+	Frame = {},
+	ScreenGui = { "Name", "Enabled", "ResetOnSpawn" },
+}
+
+local function round4(n)
+	return math.floor(n * 10000 + 0.5) / 10000
+end
+
+function Serializer.isSyncRoot(instance)
+	return instance.Parent == game and SYNC_SERVICES[instance.Name] == true
+end
+
+function Serializer.getOrCreateSyncId(instance)
+	if Serializer.isSyncRoot(instance) then
+		return "ROOT:" .. instance.Name
+	end
+	local id = instance:GetAttribute(Serializer.SYNC_ATTR)
+	if type(id) ~= "string" or id == "" then
+		id = HttpService:GenerateGUID(false)
+		instance:SetAttribute(Serializer.SYNC_ATTR, id)
+	end
+	return id
+end
+
+function Serializer.getSyncId(instance)
+	if Serializer.isSyncRoot(instance) then
+		return "ROOT:" .. instance.Name
+	end
+	return instance:GetAttribute(Serializer.SYNC_ATTR)
+end
+
+function Serializer.getPath(instance)
+	local path = {}
+	local current = instance
+	while current and current ~= game do
+		table.insert(path, 1, current.Name)
+		current = current.Parent
+	end
+	if #path == 0 or not SYNC_SERVICES[path[1]] then
+		return nil
+	end
+	return path
+end
+
+function Serializer.resolvePath(path)
+	if type(path) ~= "table" or #path == 0 then
+		return nil
+	end
+	local current = game:FindFirstChild(path[1])
+	for i = 2, #path do
+		if not current then
+			return nil
+		end
+		current = current:FindFirstChild(path[i])
+	end
+	return current
+end
+
+function Serializer.encodeValue(val)
+	local t = typeof(val)
+	if t == "string" or t == "boolean" then
+		return { __type = t, v = val }
+	elseif t == "number" then
+		return { __type = t, v = round4(val) }
+	elseif t == "Vector3" then
+		return { __type = "Vector3", v = { round4(val.X), round4(val.Y), round4(val.Z) } }
+	elseif t == "CFrame" then
+		local comps = { val:GetComponents() }
+		for i = 1, #comps do
+			comps[i] = round4(comps[i])
+		end
+		return { __type = "CFrame", v = comps }
+	elseif t == "Color3" then
+		return { __type = "Color3", v = { round4(val.R), round4(val.G), round4(val.B) } }
+	elseif t == "BrickColor" then
+		return { __type = "BrickColor", v = val.Name }
+	elseif t == "UDim2" then
+		return {
+			__type = "UDim2",
+			v = { round4(val.X.Scale), val.X.Offset, round4(val.Y.Scale), val.Y.Offset },
+		}
+	elseif t == "Vector2" then
+		return { __type = "Vector2", v = { round4(val.X), round4(val.Y) } }
+	elseif t == "EnumItem" then
+		return { __type = "EnumItem", enumType = tostring(val.EnumType), name = val.Name }
+	end
+	return nil
+end
+
+function Serializer.decodeValue(encoded)
+	if type(encoded) ~= "table" then
+		return encoded
+	end
+	local t = encoded.__type
+	local v = encoded.v
+	if t == "string" or t == "number" or t == "boolean" then
+		return v
+	elseif t == "Vector3" then
+		return Vector3.new(v[1], v[2], v[3])
+	elseif t == "CFrame" then
+		return CFrame.new(table.unpack(v))
+	elseif t == "Color3" then
+		return Color3.new(v[1], v[2], v[3])
+	elseif t == "BrickColor" then
+		return BrickColor.new(v)
+	elseif t == "UDim2" then
+		return UDim2.new(v[1], v[2], v[3], v[4])
+	elseif t == "Vector2" then
+		return Vector2.new(v[1], v[2])
+	elseif t == "EnumItem" then
+		local enumObj = Enum[encoded.enumType]
+		if enumObj then
+			return enumObj[encoded.name]
+		end
+	end
+	return nil
+end
+
+function Serializer.getTrackedProperties(instance)
+	local props = { Name = true }
+	for className, list in pairs(CLASS_PROPERTIES) do
+		if instance:IsA(className) then
+			for _, propName in ipairs(list) do
+				props[propName] = true
+			end
+		end
+	end
+	return props
+end
+
+function Serializer.serializeSingle(instance)
+	if not instance.Parent then
+		return nil
+	end
+	local syncId = Serializer.getOrCreateSyncId(instance)
+	local parentId = Serializer.getOrCreateSyncId(instance.Parent)
+
+	local props = {}
+	for propName in pairs(Serializer.getTrackedProperties(instance)) do
+		local ok, val = pcall(function()
+			return instance[propName]
+		end)
+		if ok then
+			local encoded = Serializer.encodeValue(val)
+			if encoded ~= nil then
+				props[propName] = encoded
+			end
+		end
+	end
+
+	return {
+		syncId = syncId,
+		parentId = parentId,
+		className = instance.ClassName,
+		properties = props,
+		tags = CollectionService:GetTags(instance),
+	}
+end
+
+function Serializer.deserializeSingle(data, parent)
+	local ok, instance = pcall(function()
+		return Instance.new(data.className)
+	end)
+	if not ok or not instance then
+		return nil
+	end
+
+	if data.syncId then
+		instance:SetAttribute(Serializer.SYNC_ATTR, data.syncId)
+	end
+
+	if data.properties then
+		for propName, encoded in pairs(data.properties) do
+			local decoded = Serializer.decodeValue(encoded)
+			if decoded ~= nil then
+				pcall(function()
+					instance[propName] = decoded
+				end)
+			end
+		end
+	end
+
+	if data.tags then
+		for _, tag in ipairs(data.tags) do
+			pcall(function()
+				CollectionService:AddTag(instance, tag)
+			end)
+		end
+	end
+
+	instance.Parent = parent
+	return instance
+end
+
+return Serializer
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX4">
+        <Properties>
+          <string name="Name">SyncEngine</string>
+          <ProtectedString name="Source"><![CDATA[local ChangeHistoryService = game:GetService("ChangeHistoryService")
+local RunService = game:GetService("RunService")
+local Selection = game:GetService("Selection")
+
+local Serializer = require(script.Parent.Serializer)
+
+local SyncEngine = {}
+SyncEngine.__index = SyncEngine
+
+local WATCHED_ROOTS = {
+	"Workspace",
+	"ReplicatedStorage",
+	"ServerScriptService",
+	"ServerStorage",
+	"StarterGui",
+	"StarterPack",
+	"StarterPlayer",
+	"Lighting",
+}
+
+local BATCH_INTERVAL = 0.05 -- 50ms
+local FRAME_BUDGET = 0.004 -- 4ms per frame
+local CHUNK_SIZE = 60
+local WAYPOINT_DEBOUNCE = 0.4
+
+function SyncEngine.new(network)
+	local self = setmetatable({}, SyncEngine)
+	self.network = network
+	self.isApplyingRemote = false
+	self.connections = {}
+	self.instanceConnections = {}
+	self.idToInstance = {}
+	self.remoteHighlights = {}
+	self.userColors = {}
+
+	-- Outgoing batching & deduplication
+	self.pendingProps = {} -- [syncId .. ":" .. prop] = { syncId, property, value }
+	self.pendingOps = {} -- list of non-deduped ops (add/remove)
+	self.lastBatchFlush = 0
+
+	-- Incoming time-budgeted queue
+	self.incomingQueue = {}
+	self.lastWaypointTime = 0
+	self.needsWaypoint = false
+
+	-- Snapshot progress callback
+	self.onDownloadProgress = nil
+	self.receivedChunks = 0
+	self.totalChunks = 0
+
+	return self
+end
+
+function SyncEngine:setUserColors(users)
+	self.userColors = {}
+	for _, u in ipairs(users or {}) do
+		local ok, color = pcall(function()
+			return Color3.fromHex(u.color)
+		end)
+		if ok then
+			self.userColors[u.id] = color
+		end
+	end
+end
+
+function SyncEngine:registerInstance(instance)
+	local syncId = Serializer.getOrCreateSyncId(instance)
+	self.idToInstance[syncId] = instance
+	return syncId
+end
+
+function SyncEngine:unregisterInstance(instance)
+	local syncId = Serializer.getSyncId(instance)
+	if syncId and self.idToInstance[syncId] == instance then
+		self.idToInstance[syncId] = nil
+	end
+end
+
+function SyncEngine:watchInstance(instance)
+	if self.instanceConnections[instance] then
+		return
+	end
+	local syncId = self:registerInstance(instance)
+	local tracked = Serializer.getTrackedProperties(instance)
+	local conns = {}
+
+	local changedConn = instance.Changed:Connect(function(propName)
+		if self.isApplyingRemote or not tracked[propName] then
+			return
+		end
+		local ok, val = pcall(function()
+			return instance[propName]
+		end)
+		if not ok then
+			return
+		end
+		local encoded = Serializer.encodeValue(val)
+		if encoded == nil then
+			return
+		end
+		-- Deduplicate rapid property changes (e.g. dragging a part)
+		self.pendingProps[syncId .. ":" .. propName] = {
+			type = "property_changed",
+			syncId = syncId,
+			property = propName,
+			value = encoded,
+		}
+	end)
+	table.insert(conns, changedConn)
+
+	self.instanceConnections[instance] = conns
+end
+
+function SyncEngine:unwatchInstance(instance)
+	self:unregisterInstance(instance)
+	local conns = self.instanceConnections[instance]
+	if conns then
+		for _, c in ipairs(conns) do
+			c:Disconnect()
+		end
+		self.instanceConnections[instance] = nil
+	end
+end
+
+function SyncEngine:flushOutgoing()
+	if not self.network.connected then
+		return
+	end
+	local ops = {}
+	for _, op in ipairs(self.pendingOps) do
+		table.insert(ops, op)
+	end
+	self.pendingOps = {}
+
+	for _, op in pairs(self.pendingProps) do
+		table.insert(ops, op)
+	end
+	self.pendingProps = {}
+
+	if #ops > 0 then
+		self.network:send({
+			type = "batch",
+			ops = ops,
+		})
+	end
+end
+
+function SyncEngine:applySingleOp(op)
+	if op.type == "instance_added" then
+		local data = op.data
+		if not data or not data.parentId then
+			return
+		end
+		-- Skip if already exists
+		if data.syncId and self.idToInstance[data.syncId] then
+			return
+		end
+		local parent = self.idToInstance[data.parentId]
+		if not parent then
+			return
+		end
+		self.isApplyingRemote = true
+		local created = Serializer.deserializeSingle(data, parent)
+		if created then
+			self:watchInstance(created)
+			self.needsWaypoint = true
+		end
+		self.isApplyingRemote = false
+	elseif op.type == "instance_removed" then
+		local target = op.syncId and self.idToInstance[op.syncId]
+		if target then
+			self.isApplyingRemote = true
+			self:unwatchInstance(target)
+			pcall(function()
+				target:Destroy()
+			end)
+			self.needsWaypoint = true
+			self.isApplyingRemote = false
+		end
+	elseif op.type == "property_changed" then
+		local target = op.syncId and self.idToInstance[op.syncId]
+		if not target then
+			return
+		end
+		local decoded = Serializer.decodeValue(op.value)
+		if decoded == nil then
+			return
+		end
+		self.isApplyingRemote = true
+		pcall(function()
+			target[op.property] = decoded
+		end)
+		self.needsWaypoint = true
+		self.isApplyingRemote = false
+	end
+end
+
+function SyncEngine:start()
+	self:stop()
+
+	-- Register roots
+	for _, rootName in ipairs(WATCHED_ROOTS) do
+		local root = game:FindFirstChild(rootName)
+		if root then
+			self:registerInstance(root)
+			-- Chunked initial indexing to avoid freezing on large places
+			task.spawn(function()
+				local count = 0
+				for _, desc in ipairs(root:GetDescendants()) do
+					if not self.network.connected then
+						return
+					end
+					self:watchInstance(desc)
+					count += 1
+					if count % 250 == 0 then
+						task.wait()
+					end
+				end
+			end)
+
+			table.insert(
+				self.connections,
+				root.DescendantAdded:Connect(function(desc)
+					self:watchInstance(desc)
+					if self.isApplyingRemote then
+						return
+					end
+					local serialized = Serializer.serializeSingle(desc)
+					if serialized then
+						table.insert(self.pendingOps, {
+							type = "instance_added",
+							data = serialized,
+						})
+					end
+				end)
+			)
+
+			table.insert(
+				self.connections,
+				root.DescendantRemoving:Connect(function(desc)
+					local syncId = Serializer.getSyncId(desc)
+					self:unwatchInstance(desc)
+					if self.isApplyingRemote then
+						return
+					end
+					if syncId then
+						table.insert(self.pendingOps, {
+							type = "instance_removed",
+							syncId = syncId,
+						})
+					end
+				end)
+			)
+		end
+	end
+
+	table.insert(
+		self.connections,
+		Selection.SelectionChanged:Connect(function()
+			local ids = {}
+			for _, item in ipairs(Selection:Get()) do
+				local syncId = Serializer.getSyncId(item)
+				if syncId then
+					table.insert(ids, syncId)
+				end
+			end
+			self.network:send({
+				type = "selection_changed",
+				syncIds = ids,
+			})
+		end)
+	)
+
+	-- Heartbeat loop: flush outgoing batches + time-budgeted incoming queue
+	table.insert(
+		self.connections,
+		RunService.Heartbeat:Connect(function()
+			local now = os.clock()
+			if now - self.lastBatchFlush >= BATCH_INTERVAL then
+				self.lastBatchFlush = now
+				self:flushOutgoing()
+			end
+
+			local start = os.clock()
+			while #self.incomingQueue > 0 and (os.clock() - start) < FRAME_BUDGET do
+				local op = table.remove(self.incomingQueue, 1)
+				self:applySingleOp(op)
+			end
+
+			if self.needsWaypoint and #self.incomingQueue == 0 and (now - self.lastWaypointTime) >= WAYPOINT_DEBOUNCE then
+				self.needsWaypoint = false
+				self.lastWaypointTime = now
+				ChangeHistoryService:SetWaypoint("RbxTeamCreateRu: Remote Edit")
+			end
+		end)
+	)
+end
+
+function SyncEngine:sendSnapshot(targetId)
+	task.spawn(function()
+		local items = {}
+		for _, rootName in ipairs(WATCHED_ROOTS) do
+			local root = game:FindFirstChild(rootName)
+			if root then
+				for _, desc in ipairs(root:GetDescendants()) do
+					local s = Serializer.serializeSingle(desc)
+					if s then
+						table.insert(items, s)
+					end
+					if #items % 200 == 0 then
+						task.wait()
+					end
+				end
+			end
+		end
+
+		local totalChunks = math.max(1, math.ceil(#items / CHUNK_SIZE))
+		for i = 1, totalChunks do
+			local chunkItems = {}
+			local startIdx = (i - 1) * CHUNK_SIZE + 1
+			local endIdx = math.min(i * CHUNK_SIZE, #items)
+			for idx = startIdx, endIdx do
+				table.insert(chunkItems, items[idx])
+			end
+			self.network:send({
+				type = "snapshot_chunk",
+				targetId = targetId,
+				chunkIndex = i,
+				totalChunks = totalChunks,
+				items = chunkItems,
+			})
+			task.wait(0.02)
+		end
+	end)
+end
+
+function SyncEngine:requestSnapshot()
+	self.receivedChunks = 0
+	self.totalChunks = 0
+	if self.onDownloadProgress then
+		self.onDownloadProgress(0, 1)
+	end
+	self.network:send({
+		type = "snapshot_request",
+	})
+end
+
+function SyncEngine:clearRemoteSelection(senderId)
+	local list = self.remoteHighlights[senderId]
+	if list then
+		for _, h in ipairs(list) do
+			pcall(function()
+				h:Destroy()
+			end)
+		end
+		self.remoteHighlights[senderId] = nil
+	end
+end
+
+function SyncEngine:handleRemoteMessage(msg)
+	if msg.type == "batch" then
+		for _, op in ipairs(msg.ops or {}) do
+			table.insert(self.incomingQueue, op)
+		end
+	elseif msg.type == "instance_added" or msg.type == "instance_removed" or msg.type == "property_changed" then
+		table.insert(self.incomingQueue, msg)
+	elseif msg.type == "snapshot_request" then
+		if msg.senderId then
+			self:sendSnapshot(msg.senderId)
+		end
+	elseif msg.type == "snapshot_chunk" then
+		self.receivedChunks += 1
+		self.totalChunks = msg.totalChunks or self.receivedChunks
+		for _, item in ipairs(msg.items or {}) do
+			table.insert(self.incomingQueue, {
+				type = "instance_added",
+				data = item,
+			})
+		end
+		if self.onDownloadProgress then
+			self.onDownloadProgress(self.receivedChunks, self.totalChunks)
+		end
+	elseif msg.type == "selection_changed" then
+		local senderId = msg.senderId
+		if not senderId then
+			return
+		end
+		self:clearRemoteSelection(senderId)
+		local color = self.userColors[senderId] or Color3.fromRGB(255, 180, 0)
+		local created = {}
+		for _, syncId in ipairs(msg.syncIds or {}) do
+			local target = self.idToInstance[syncId]
+			if target and (target:IsA("BasePart") or target:IsA("Model")) then
+				local h = Instance.new("Highlight")
+				h.Name = "RbxTeamCreateRu_RemoteHighlight"
+				h.FillTransparency = 0.85
+				h.OutlineColor = color
+				h.FillColor = color
+				h.Adornee = target
+				h.Parent = target
+				table.insert(created, h)
+			end
+		end
+		self.remoteHighlights[senderId] = created
+	end
+end
+
+function SyncEngine:stop()
+	for _, c in ipairs(self.connections) do
+		c:Disconnect()
+	end
+	self.connections = {}
+
+	for inst, conns in pairs(self.instanceConnections) do
+		for _, c in ipairs(conns) do
+			c:Disconnect()
+		end
+		self.instanceConnections[inst] = nil
+	end
+
+	self.idToInstance = {}
+	self.pendingProps = {}
+	self.pendingOps = {}
+	self.incomingQueue = {}
+
+	for senderId in pairs(self.remoteHighlights) do
+		self:clearRemoteSelection(senderId)
+	end
+end
+
+return SyncEngine
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
