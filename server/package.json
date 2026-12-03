@@ -1,0 +1,14 @@
+{
+  "name": "rbx-team-create-ru-server",
+  "version": "0.1.0",
+  "description": "WebSocket relay server for RbxTeamCreateRu",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
