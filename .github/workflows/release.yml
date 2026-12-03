@@ -26,9 +26,9 @@ jobs:
       - name: Package release archive
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist/plugin
+          New-Item -ItemType Directory -Force -Path dist
           Copy-Item launcher/target/release/rbx-team-create-ru.exe dist/
-          Copy-Item plugin/* dist/plugin/ -Recurse
+          Copy-Item RbxTeamCreateRu.rbxmx dist/
           Copy-Item README.md dist/
           Compress-Archive -Path dist/* -DestinationPath RbxTeamCreateRu-windows.zip -Force
 
